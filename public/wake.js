@@ -19,7 +19,7 @@ function showDays() {
   document.querySelectorAll(".day").forEach(d => d.classList.toggle("selected", days.has(Number(d.dataset.day))));
 }
 function showColor() {
-  document.querySelectorAll("#wake-colors .swatch").forEach(s => s.classList.toggle("selected", s.dataset.color === color));
+  document.querySelectorAll(".wake-colors .swatch").forEach(s => s.classList.toggle("selected", s.dataset.color === color));
 }
 function showNext(wake) {
   if (!wake?.config?.enabled || !wake.nextWakeAt) { $("next-wake").textContent = "Off"; return; }
@@ -85,7 +85,7 @@ document.querySelectorAll(".day").forEach(d => d.addEventListener("click", () =>
   if (days.has(n)) days.delete(n); else days.add(n);
   showDays();
 }));
-document.querySelectorAll("#wake-colors .swatch").forEach(s => s.addEventListener("click", () => {
+document.querySelectorAll(".wake-colors .swatch").forEach(s => s.addEventListener("click", () => {
   color = s.dataset.color;
   showColor();
 }));

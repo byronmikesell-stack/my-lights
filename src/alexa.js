@@ -528,7 +528,7 @@ export async function setWakeUp(env, body) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error("Wake-up time must look like 06:30.");
   const days = [...new Set((Array.isArray(body.days) ? body.days : []).map(Number))].filter(d => d >= 0 && d <= 6).sort();
   const color = body.color ? String(body.color) : "";
-  if (color && (!COLOR_COMMANDS.includes(color) || color === "WHITE")) throw new Error("Pick a wake-up color other than White.");
+  if (color && !COLOR_COMMANDS.includes(color)) throw new Error("Unknown wake-up color.");
   const tz = String(body.tz || "America/New_York");
   try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { throw new Error("Unknown time zone."); }
   const enabled = Boolean(body.enabled) && days.length > 0;
