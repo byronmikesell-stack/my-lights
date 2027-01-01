@@ -52,6 +52,13 @@
         <button class="swatch" data-command="RED" data-color="red" style="--c:#ef4444"><span class="chip"></span><span>Red</span></button>
         <button class="swatch" data-command="PURPLE" data-color="purple" style="--c:#a855f7"><span class="chip"></span><span>Purple</span></button>
       </div>
+      <div class="swatches">
+        <button class="swatch" data-command="WARM_WHITE" style="--c:#ffc58a"><span class="chip"></span><span>Warm White</span></button>
+        <button class="swatch" data-command="ORANGE" style="--c:#ff8a1f"><span class="chip"></span><span>Orange</span></button>
+        <button class="swatch" data-command="YELLOW" style="--c:#ffd60a"><span class="chip"></span><span>Yellow</span></button>
+        <button class="swatch" data-command="PINK" style="--c:#ff6fb5"><span class="chip"></span><span>Pink</span></button>
+        <button class="swatch" data-command="TEAL" style="--c:#14b8a6"><span class="chip"></span><span>Teal</span></button>
+      </div>
     </section>
 
     <section class="glass">
@@ -64,6 +71,22 @@
         <div class="meter" id="meter" role="group" aria-label="Brightness levels"></div>
         <button class="step" data-command="UP" aria-label="Brighter">+</button>
       </div>
+    </section>
+
+    <section class="glass">
+      <div class="row-head">
+        <h2>Sleep timer</h2>
+        <span class="level-text" id="timer-text">Off</span>
+      </div>
+      <div class="presets" id="presets">
+        <button class="preset" data-minutes="10">10<small>min</small></button>
+        <button class="preset" data-minutes="20">20<small>min</small></button>
+        <button class="preset" data-minutes="30">30<small>min</small></button>
+        <button class="preset" data-minutes="45">45<small>min</small></button>
+        <button class="preset" data-minutes="60">60<small>min</small></button>
+        <button class="preset" data-minutes="90">90<small>min</small></button>
+      </div>
+      <button class="cancel-timer" id="cancel-timer" hidden>Cancel timer</button>
     </section>
 
     <button class="settings-link" id="open-settings">⚙︎ Connection settings</button>

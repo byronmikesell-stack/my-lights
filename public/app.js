@@ -8,8 +8,9 @@ const powerLabel = $("power-label");
 const meter = $("meter");
 const levelText = $("level-text");
 
-const GLOW = { WHITE: "#f5f5f0", BLUE: "#2f7bff", GREEN: "#22c55e", RED: "#ef4444", PURPLE: "#a855f7" };
-const NAMES = { LEVEL: "brightness", WHITE: "White", BLUE: "Blue", GREEN: "Green", RED: "Red", PURPLE: "Purple", OFF: "Off", UP: "Brighter", DN: "Dimmer" };
+const GLOW = { WHITE: "#f5f5f0", BLUE: "#2f7bff", GREEN: "#22c55e", RED: "#ef4444", PURPLE: "#a855f7",
+  WARM_WHITE: "#ffc58a", ORANGE: "#ff8a1f", YELLOW: "#ffd60a", PINK: "#ff6fb5", TEAL: "#14b8a6" };
+const NAMES = { WARM_WHITE: "Warm White", ORANGE: "Orange", YELLOW: "Yellow", PINK: "Pink", TEAL: "Teal", WHITE: "White", BLUE: "Blue", GREEN: "Green", RED: "Red", PURPLE: "Purple", OFF: "Off", UP: "Brighter", DN: "Dimmer" };
 
 // Small per-device memory of what the app last set (localStorage can fail; ignore if so).
 function remember(key, value) { try { localStorage.setItem(key, value); } catch {} }
@@ -62,11 +63,59 @@ function restoreLight() {
   showLight(recall("myLightsColor") || "WHITE", recall("myLightsOn") !== "0");
 }
 
+// Sleep timer display. timerEndsAt is a time in ms, or null when no timer is set.
+let timerEndsAt = null;
+function showTimer(endsAt, minutes) {
+  timerEndsAt = endsAt || null;
+  if (timerEndsAt) remember("myLightsTimerEnds", String(timerEndsAt));
+  if (minutes !== undefined) remember("myLightsTimerMinutes", String(minutes || ""));
+  const chosen = timerEndsAt ? recall("myLightsTimerMinutes") : "";
+  document.querySelectorAll(".preset").forEach(p => p.classList.toggle("selected", p.dataset.minutes === chosen));
+  $("cancel-timer").hidden = !timerEndsAt;
+  if (!timerEndsAt) { $("timer-text").textContent = "Off"; return; }
+  const left = Math.ceil((timerEndsAt - Date.now()) / 60000);
+  $("timer-text").textContent = left <= 1 ? "Off in under 1 min" : "Off in " + left + " min";
+}
+setInterval(() => { if (timerEndsAt) showTimer(timerEndsAt > Date.now() ? timerEndsAt : null); }, 15000);
+
+async function setTimer(minutes, button) {
+  const c = getConfig();
+  if (!c.token) { setPill("bad", "Token needed", "Open Connection settings and enter your app token."); return; }
+  // Light up the tapped preset right away, before the server answers.
+  document.querySelectorAll(".preset").forEach(p => p.classList.toggle("selected", p === button));
+  setPill("busy", minutes ? "Setting " + minutes + " min timer…" : "Canceling timer…");
+  try {
+    const response = await fetch(c.url + "/api/timer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.token },
+      body: JSON.stringify({ minutes })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Server returned " + response.status);
+    showTimer(result.timerEndsAt, minutes);
+    setPill("ok", minutes ? "Off in " + minutes + " min" : "Timer canceled");
+    setTimeout(() => { if (pill.classList.contains("ok")) setPill("ok", "Connected"); }, 2500);
+  } catch (error) {
+    showTimer(timerEndsAt);
+    setPill("bad", "Timer not set", error.message);
+  }
+}
+document.querySelectorAll(".preset").forEach(p => p.addEventListener("click", () => setTimer(Number(p.dataset.minutes), p)));
+$("cancel-timer").addEventListener("click", () => setTimer(0, null));
+
 async function refreshStatus() {
   try {
     const response = await fetch(getConfig().url + "/api/health", { cache: "no-store" });
     const status = await response.json();
     if (status.level) showLevel(status.level);
+    // If a timer ran out while the app was closed, the light is now off.
+    const lastTimer = Number(recall("myLightsTimerEnds"));
+    if (!status.timerEndsAt && lastTimer && lastTimer <= Date.now()) {
+      remember("myLightsOn", "0");
+      remember("myLightsTimerEnds", "");
+      restoreLight();
+    }
+    showTimer(status.timerEndsAt);
     if (!getConfig().token) {
       setPill("bad", "Token needed", "Open Connection settings and enter your app token.");
     } else if (status.alexaConnected) {
@@ -99,6 +148,8 @@ async function send(command, button) {
 
     if (command === "OFF") {
       remember("myLightsOn", "0");
+      remember("myLightsTimerEnds", "");
+      showTimer(null);
     } else {
       remember("myLightsOn", "1");
       if (GLOW[command]) remember("myLightsColor", command);
