@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Wake-up light · My Lights</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <main class="app">
+    <a class="back-link" href="/">‹ My Lights</a>
+    <header class="top">
+      <h1>Wake-up</h1>
+      <div class="pill" id="pill" aria-live="polite"><span class="dot"></span><span id="pill-text">Loading…</span></div>
+    </header>
+    <p class="detail" id="detail" aria-live="polite"></p>
+
+    <section class="glass">
+      <label class="switch-row first">
+        <span>Wake-up light<small id="next-wake">Off</small></span>
+        <input type="checkbox" id="wake-on" class="switch">
+      </label>
+    </section>
+
+    <section class="glass">
+      <h2>Wake time</h2>
+      <input type="time" id="wake-time" class="time-input" value="06:30">
+      <p class="hint">The lamp starts at 10% fifteen minutes earlier and reaches 100% at this time.</p>
+    </section>
+
+    <section class="glass">
+      <h2>Days</h2>
+      <div class="days" id="days">
+        <button class="day" data-day="0">S</button>
+        <button class="day" data-day="1">M</button>
+        <button class="day" data-day="2">T</button>
+        <button class="day" data-day="3">W</button>
+        <button class="day" data-day="4">T</button>
+        <button class="day" data-day="5">F</button>
+        <button class="day" data-day="6">S</button>
+      </div>
+    </section>
+
+    <section class="glass">
+      <h2>Color</h2>
+      <div class="swatches wake-colors">
+        <button class="swatch" data-color="WHITE" style="--c:#f5f5f0"><span class="chip"></span><span>White</span></button>
+        <button class="swatch" data-color="BLUE" style="--c:#2f7bff"><span class="chip"></span><span>Blue</span></button>
+        <button class="swatch" data-color="GREEN" style="--c:#22c55e"><span class="chip"></span><span>Green</span></button>
+        <button class="swatch" data-color="RED" style="--c:#ef4444"><span class="chip"></span><span>Red</span></button>
+        <button class="swatch" data-color="PURPLE" style="--c:#a855f7"><span class="chip"></span><span>Purple</span></button>
+      </div>
+      <div class="swatches wake-colors">
+        <button class="swatch" data-color="WARM_WHITE" style="--c:#ffc58a"><span class="chip"></span><span>Warm White</span></button>
+        <button class="swatch" data-color="ORANGE" style="--c:#ff8a1f"><span class="chip"></span><span>Orange</span></button>
+        <button class="swatch" data-color="YELLOW" style="--c:#ffd60a"><span class="chip"></span><span>Yellow</span></button>
+        <button class="swatch" data-color="PINK" style="--c:#ff6fb5"><span class="chip"></span><span>Pink</span></button>
+        <button class="swatch" data-color="TEAL" style="--c:#14b8a6"><span class="chip"></span><span>Teal</span></button>
+      </div>
+    </section>
+
+    <button class="save-wake" id="save">Save wake-up</button>
+  </main>
+
+  <script src="/wake.js"></script>
+</body>
+</html>

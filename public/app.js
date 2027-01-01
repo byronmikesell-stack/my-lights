@@ -72,9 +72,58 @@ function showTimer(endsAt, minutes) {
   const chosen = timerEndsAt ? recall("myLightsTimerMinutes") : "";
   document.querySelectorAll(".preset").forEach(p => p.classList.toggle("selected", p.dataset.minutes === chosen));
   $("cancel-timer").hidden = !timerEndsAt;
-  if (!timerEndsAt) { $("timer-text").textContent = "Off"; return; }
+  if (!timerEndsAt) {
+    $("timer-text").textContent = "Off";
+    $("now-timer").hidden = true;
+    return;
+  }
   const left = Math.ceil((timerEndsAt - Date.now()) / 60000);
-  $("timer-text").textContent = left <= 1 ? "Off in under 1 min" : "Off in " + left + " min";
+  const text = left <= 1 ? "Off in under 1 min" : "Off in " + left + " min";
+  $("timer-text").textContent = text;
+  $("now-timer").textContent = "☾ " + text + ($("fade").checked ? " · fades last " + fadeMinutes + " min" : "");
+  $("now-timer").hidden = false;
+}
+
+// Fade switch and length: remembered on this phone for new timers; also change a running timer.
+let fadeMinutes = Number(recall("myLightsFadeMin")) || 10;
+function showFade() {
+  document.querySelectorAll(".fade-len").forEach(b => b.classList.toggle("selected", Number(b.dataset.fade) === fadeMinutes));
+  $("fade-lengths").classList.toggle("dim", !$("fade").checked);
+}
+async function updateRunningFade() {
+  remember("myLightsFade", $("fade").checked ? "1" : "0");
+  remember("myLightsFadeMin", String(fadeMinutes));
+  showFade();
+  showTimer(timerEndsAt);
+  if (!timerEndsAt) return;
+  const c = getConfig();
+  try {
+    const response = await fetch(c.url + "/api/timer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.token },
+      body: JSON.stringify({ fadeOnly: true, fade: $("fade").checked, fadeMinutes })
+    });
+    if (!response.ok) throw new Error("Server returned " + response.status);
+    setPill("ok", $("fade").checked ? "Fades last " + fadeMinutes + " min" : "Fade off");
+  } catch (error) {
+    setPill("bad", "Fade not changed", error.message);
+  }
+}
+$("fade").checked = recall("myLightsFade") === "1";
+showFade();
+$("fade").addEventListener("change", updateRunningFade);
+document.querySelectorAll(".fade-len").forEach(b => b.addEventListener("click", () => {
+  fadeMinutes = Number(b.dataset.fade);
+  $("fade").checked = true; // picking a length turns fading on
+  updateRunningFade();
+}));
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function showWakeSummary(wake) {
+  const el = $("wake-summary");
+  if (!wake?.config?.enabled || !wake.nextWakeAt) { el.textContent = "Off"; return; }
+  const when = new Date(wake.nextWakeAt);
+  el.textContent = "Next: " + DAY_NAMES[when.getDay()] + " " + when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 setInterval(() => { if (timerEndsAt) showTimer(timerEndsAt > Date.now() ? timerEndsAt : null); }, 15000);
 
@@ -88,7 +137,7 @@ async function setTimer(minutes, button) {
     const response = await fetch(c.url + "/api/timer", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.token },
-      body: JSON.stringify({ minutes })
+      body: JSON.stringify({ minutes, fade: $("fade").checked, fadeMinutes })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Server returned " + response.status);
@@ -108,6 +157,18 @@ async function refreshStatus() {
     const response = await fetch(getConfig().url + "/api/health", { cache: "no-store" });
     const status = await response.json();
     if (status.level) showLevel(status.level);
+    // The server remembers the last color for every phone, so use its copy.
+    if (status.light) {
+      if (status.light.color) remember("myLightsColor", status.light.color);
+      remember("myLightsOn", status.light.on ? "1" : "0");
+      restoreLight();
+    }
+    if (status.timer) {
+      $("fade").checked = Boolean(status.timer.fade);
+      if (status.timer.fadeMinutes) fadeMinutes = status.timer.fadeMinutes;
+      showFade();
+    }
+    showWakeSummary(status.wake);
     // If a timer ran out while the app was closed, the light is now off.
     const lastTimer = Number(recall("myLightsTimerEnds"));
     if (!status.timerEndsAt && lastTimer && lastTimer <= Date.now()) {

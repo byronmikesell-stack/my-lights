@@ -141,6 +141,48 @@ h1::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 64px;
 .shake { animation: shake .4s ease; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
+.now-timer { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--busy); }
+.now-timer[hidden] { display: none; }
+
+/* On/off switch */
+.switch { -webkit-appearance: none; appearance: none; flex: none; width: 50px; height: 30px; border-radius: 30px; background: rgba(255,255,255,.16); position: relative; transition: background .2s ease; margin: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s ease; }
+.switch:checked { background: var(--ok); }
+.switch:checked::after { transform: translateX(20px); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 2px 0; color: var(--text); font-size: 15px; font-weight: 600; }
+.switch-row small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
+
+/* Fade length buttons: soft pastel pills with sleepy z's */
+.fade-lengths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 12px; transition: opacity .25s ease; }
+.fade-lengths.dim { opacity: .45; }
+.fade-len {
+  position: relative; height: 66px; border-radius: 22px; border: 1px solid rgba(200,180,255,.28);
+  background: linear-gradient(160deg, rgba(196,181,253,.22), rgba(129,140,248,.10));
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+  transition: transform .18s cubic-bezier(.3,1.6,.5,1), background .25s ease, box-shadow .25s ease;
+}
+.fade-len b { font-size: 21px; font-weight: 800; }
+.fade-len small { font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 3px; letter-spacing: .04em; }
+.fade-len .zz { position: absolute; top: 5px; right: 9px; font-size: 10px; font-weight: 800; font-style: italic; color: #c4b5fd; letter-spacing: 1px; opacity: .8; }
+.fade-len:active { transform: scale(.9); }
+.fade-len.selected {
+  background: linear-gradient(150deg, #f9a8d4, #c084fc 55%, #818cf8);
+  border-color: rgba(255,255,255,.7); color: #2a1458;
+  box-shadow: 0 0 0 2px rgba(255,255,255,.18), 0 8px 22px -6px #c084fc, inset 0 1px 0 rgba(255,255,255,.6);
+  transform: scale(1.06);
+}
+.fade-len.selected small { color: #4c2a85; }
+.fade-len.selected .zz { color: #fff; animation: snooze 1.8s ease-in-out infinite; }
+@keyframes snooze { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-3px); opacity: .5; } }
+
+/* Link to the wake-up page */
+.wake-link { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; }
+.wake-icon { font-size: 26px; }
+.wake-link-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.wake-link-text strong { font-size: 16px; }
+.wake-link-text small { font-size: 13px; color: var(--muted); }
+.chev { font-size: 28px; color: var(--muted); }
+
 /* Sleep timer presets */
 .presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
 .preset {
@@ -172,3 +214,17 @@ input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid 
 .save { background: var(--rainbow); color: #111; }
 
 @media (prefers-reduced-motion: reduce) { .aurora span, .flash, .shake { animation: none; } }
+
+/* Wake-up page */
+.back-link { display: inline-block; margin-bottom: 14px; color: var(--muted); text-decoration: none; font-size: 16px; font-weight: 600; }
+.switch-row.first { margin: 0; }
+.time-input {
+  width: 100%; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--glass-edge);
+  background: rgba(255,255,255,.06); color: var(--text); font-size: 38px; font-weight: 800; text-align: center;
+  font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; min-height: 72px;
+}
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day { width: 100%; max-width: 44px; aspect-ratio: 1; padding: 0; justify-self: center; border-radius: 50%; border: 1px solid var(--glass-edge); background: rgba(255,255,255,.08); font-weight: 800; font-size: 15px; }
+.day.selected { background: var(--rainbow); color: #111; border-color: transparent; }
+.save-wake { display: block; width: 100%; margin-top: 18px; padding: 15px; border: none; border-radius: 16px; background: var(--rainbow); color: #111; font-size: 17px; font-weight: 800; }
+.save-wake:active { transform: scale(.98); }
