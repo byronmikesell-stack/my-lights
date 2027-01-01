@@ -129,27 +129,48 @@ async function refreshStatus() {
   }
 }
 
-// Settings dialog
+// Settings dialog: opens locked; editing needs "Change…", and a blank token is never saved.
 const dialog = $("settings");
+function showSettingsView() {
+  const c = getConfig();
+  $("view-url").textContent = c.url.replace(/^https:\/\//, "");
+  $("view-token").textContent = c.token ? "••••••••" + c.token.slice(-4) : "Not set";
+  $("copy-token").hidden = !c.token;
+  $("settings-view").hidden = false;
+  $("settings-edit").hidden = true;
+}
 $("open-settings").addEventListener("click", () => {
+  showSettingsView();
+  dialog.showModal();
+});
+$("done-settings").addEventListener("click", () => dialog.close());
+$("copy-token").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(getConfig().token);
+    $("copy-token").textContent = "Copied";
+    setTimeout(() => { $("copy-token").textContent = "Copy"; }, 1500);
+  } catch {
+    $("copy-token").textContent = "Can't copy";
+  }
+});
+$("edit-settings").addEventListener("click", () => {
   const c = getConfig();
   $("api-url").value = c.url;
   $("api-token").value = c.token;
-  dialog.showModal();
+  $("settings-view").hidden = true;
+  $("settings-edit").hidden = false;
 });
+$("cancel-settings").addEventListener("click", showSettingsView);
 $("save-settings").addEventListener("click", () => {
   const url = $("api-url").value.trim().replace(/\/+$/, "");
+  const token = $("api-token").value.trim();
   if (!url.startsWith("https://")) { toast("Use a secure https:// address.", "bad"); return; }
+  if (!token) { toast("The app token can't be blank. Nothing was changed.", "bad"); return; }
   remember("myLightsUrl", url);
-  remember("myLightsToken", $("api-token").value.trim());
+  remember("myLightsToken", token);
   dialog.close();
   clearToast();
   refreshStatus();
-});
-$("clear-settings").addEventListener("click", () => {
-  try { localStorage.removeItem("myLightsUrl"); localStorage.removeItem("myLightsToken"); } catch {}
-  $("api-url").value = window.location.origin;
-  $("api-token").value = "";
 });
 
 restoreLight();

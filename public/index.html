@@ -92,14 +92,29 @@
       <h2>Settings</h2>
       <button class="close" aria-label="Close">×</button>
     </form>
-    <label class="field" for="api-url">Secure backend URL (HTTPS)</label>
-    <input id="api-url" type="url" placeholder="https://my-lights.byronmikesell.workers.dev">
-    <label class="field" for="api-token">App access token</label>
-    <input id="api-token" type="password" placeholder="Enter token supplied during setup" autocomplete="off">
-    <p class="hint">These settings are stored on this device. Do not enter Amazon developer secrets here.</p>
-    <div class="dialog-actions">
-      <button type="button" class="secondary" id="clear-settings">Clear</button>
-      <button type="button" class="save" id="save-settings">Save</button>
+
+    <!-- Locked view: nothing here can be changed by accident -->
+    <div id="settings-view">
+      <div class="info-row"><span>Server</span><b id="view-url"></b></div>
+      <div class="info-row"><span>App token</span><b id="view-token"></b><button type="button" class="mini" id="copy-token">Copy</button></div>
+      <p class="hint">Saved on this phone only. Tap Copy to keep a backup in Notes.</p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="edit-settings">Change…</button>
+        <button type="button" class="save" id="done-settings">Done</button>
+      </div>
+    </div>
+
+    <!-- Edit view: only after tapping Change… -->
+    <div id="settings-edit" hidden>
+      <label class="field" for="api-url">Secure backend URL (HTTPS)</label>
+      <input id="api-url" type="url" placeholder="https://my-lights.byronmikesell.workers.dev">
+      <label class="field" for="api-token">App access token</label>
+      <input id="api-token" type="password" placeholder="Enter token supplied during setup" autocomplete="off">
+      <p class="hint">Do not enter Amazon developer secrets here.</p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancel-settings">Cancel</button>
+        <button type="button" class="save" id="save-settings">Save</button>
+      </div>
     </div>
   </dialog>
 
