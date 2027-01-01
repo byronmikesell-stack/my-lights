@@ -31,6 +31,24 @@ function clearToast() {
   if (el && el.classList.contains("bad")) el.className = "toast";
 }
 
+// Shows a problem once; repeated checks don't keep re-showing the same message.
+let lastProblem = "";
+function problem(text) {
+  if (text === lastProblem) return;
+  lastProblem = text;
+  if (text) toast(text, "bad"); else clearToast();
+}
+
+// Checks the server every 5 seconds while the screen is open, so changes made on
+// another phone show up. `refresh` gets called with quiet=true.
+const REFRESH_MS = 5000;
+let lastLocalChange = 0;
+function markLocalChange() { lastLocalChange = Date.now(); }
+function autoRefresh(refresh, canRun = () => true) {
+  setInterval(() => { if (!document.hidden && canRun()) refresh(true); }, REFRESH_MS);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(true); });
+}
+
 async function getStatus() {
   const response = await fetch(getConfig().url + "/api/health", { cache: "no-store" });
   return await response.json();

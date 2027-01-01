@@ -26,6 +26,7 @@ setInterval(show, 15000);
 
 async function start(minutes, button) {
   clearToast();
+  markLocalChange();
   // Light up the tapped preset right away, before the server answers.
   document.querySelectorAll(".preset").forEach(p => p.classList.toggle("selected", p === button));
   try {
@@ -42,6 +43,7 @@ async function start(minutes, button) {
 }
 
 async function saveFade() {
+  markLocalChange();
   remember("myLightsFade", $("fade").checked ? "1" : "0");
   remember("myLightsFadeMin", String(fadeMinutes));
   show();
@@ -63,9 +65,11 @@ document.querySelectorAll(".fade-len").forEach(b => b.addEventListener("click", 
   saveFade();
 }));
 
-async function load() {
+async function load(quiet = false) {
+  const started = Date.now();
   try {
     const status = await getStatus();
+    if (quiet && started < lastLocalChange) return;
     if (status.timer) {
       endsAt = status.timer.endsAt;
       $("fade").checked = Boolean(status.timer.fade);
@@ -73,11 +77,12 @@ async function load() {
     } else {
       endsAt = null;
     }
+    problem("");
   } catch {
-    toast("Can't reach the My Lights server.", "bad");
+    problem("Can't reach the My Lights server.");
   }
   show();
 }
 show();
 load();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+autoRefresh(load);
