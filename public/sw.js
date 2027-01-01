@@ -1,6 +1,6 @@
 // Network first, so app updates appear right away; the cache is only an offline fallback.
-const CACHE = "my-lights-shell-v9";
-const FILES = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest"];
+const CACHE = "my-lights-shell-v11";
+const FILES = ["/", "/index.html", "/timer.html", "/wake.html", "/styles.css", "/common.js", "/app.js", "/timer.js", "/wake.js", "/manifest.webmanifest"];
 self.addEventListener("install", event => {
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
