@@ -1,4 +1,4 @@
-import { handleAlexaBridgeRequest, runAppCommand, alexaStatus, setSleepTimer, APP_COMMANDS } from "./alexa.js";
+import { handleAlexaBridgeRequest, runAppCommand, alexaStatus, setSleepTimer, setTimerFade, setWakeUp, APP_COMMANDS } from "./alexa.js";
 export { LightsStore } from "./store.js";
 
 function json(data, status = 200) {
@@ -43,8 +43,23 @@ export default {
         alexaConnected: status.linked,
         level: status.level,
         timerEndsAt: status.timerEndsAt,
+        timer: status.timer,
+        light: status.light,
+        wake: status.wake,
         sensors: status.sensorCount
       });
+    }
+
+    if (url.pathname === "/api/wake") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (!env.APP_TOKEN) return json({ error: "The app access secret has not been configured." }, 503);
+      if (!authorizedAppRequest(request, env)) return json({ error: "Unauthorized" }, 401);
+      const body = await request.json().catch(() => null);
+      try {
+        return json({ ok: true, wake: await setWakeUp(env, body) });
+      } catch (error) {
+        return json({ error: error.message }, 400);
+      }
     }
 
     if (url.pathname === "/api/timer") {
@@ -54,7 +69,10 @@ export default {
       const body = await request.json().catch(() => null);
       const minutes = Number(body && body.minutes);
       try {
-        const timerEndsAt = await setSleepTimer(env, minutes);
+        if (body && body.fadeOnly) {
+          return json({ ok: true, timerEndsAt: await setTimerFade(env, body.fade) });
+        }
+        const timerEndsAt = await setSleepTimer(env, minutes, Boolean(body && body.fade));
         return json({ ok: true, timerEndsAt });
       } catch (error) {
         return json({ error: error.message }, 400);

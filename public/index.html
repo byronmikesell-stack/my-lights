@@ -46,6 +46,7 @@
             </span>
           </span>
         </div>
+        <div class="now-timer" id="now-timer" hidden></div>
       </div>
       <span class="now-tag">Last set</span>
     </section>
@@ -100,8 +101,18 @@
         <button class="preset" data-minutes="60">60<small>min</small></button>
         <button class="preset" data-minutes="90">90<small>min</small></button>
       </div>
+      <label class="switch-row">
+        <span>Fade out gradually<small>Dims 10% at a time, then turns off</small></span>
+        <input type="checkbox" id="fade" class="switch">
+      </label>
       <button class="cancel-timer" id="cancel-timer" hidden>Cancel timer</button>
     </section>
+
+    <a class="glass wake-link" href="/wake.html">
+      <span class="wake-icon" aria-hidden="true">⏰</span>
+      <span class="wake-link-text"><strong>Wake-up light</strong><small id="wake-summary">Off</small></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </a>
 
     <button class="settings-link" id="open-settings">⚙︎ Connection settings</button>
   </main>

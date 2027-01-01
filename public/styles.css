@@ -141,6 +141,25 @@ h1::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 64px;
 .shake { animation: shake .4s ease; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
+.now-timer { margin-top: 6px; font-size: 13px; font-weight: 700; color: var(--busy); }
+.now-timer[hidden] { display: none; }
+
+/* On/off switch */
+.switch { -webkit-appearance: none; appearance: none; flex: none; width: 50px; height: 30px; border-radius: 30px; background: rgba(255,255,255,.16); position: relative; transition: background .2s ease; margin: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s ease; }
+.switch:checked { background: var(--ok); }
+.switch:checked::after { transform: translateX(20px); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 2px 0; color: var(--text); font-size: 15px; font-weight: 600; }
+.switch-row small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
+
+/* Link to the wake-up page */
+.wake-link { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; }
+.wake-icon { font-size: 26px; }
+.wake-link-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.wake-link-text strong { font-size: 16px; }
+.wake-link-text small { font-size: 13px; color: var(--muted); }
+.chev { font-size: 28px; color: var(--muted); }
+
 /* Sleep timer presets */
 .presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
 .preset {
@@ -172,3 +191,17 @@ input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid 
 .save { background: var(--rainbow); color: #111; }
 
 @media (prefers-reduced-motion: reduce) { .aurora span, .flash, .shake { animation: none; } }
+
+/* Wake-up page */
+.back-link { display: inline-block; margin-bottom: 14px; color: var(--muted); text-decoration: none; font-size: 16px; font-weight: 600; }
+.switch-row.first { margin: 0; }
+.time-input {
+  width: 100%; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--glass-edge);
+  background: rgba(255,255,255,.06); color: var(--text); font-size: 38px; font-weight: 800; text-align: center;
+  font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; min-height: 72px;
+}
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day { width: 100%; max-width: 44px; aspect-ratio: 1; padding: 0; justify-self: center; border-radius: 50%; border: 1px solid var(--glass-edge); background: rgba(255,255,255,.08); font-weight: 800; font-size: 15px; }
+.day.selected { background: var(--rainbow); color: #111; border-color: transparent; }
+.save-wake { display: block; width: 100%; margin-top: 18px; padding: 15px; border: none; border-radius: 16px; background: var(--rainbow); color: #111; font-size: 17px; font-weight: 800; }
+.save-wake:active { transform: scale(.98); }

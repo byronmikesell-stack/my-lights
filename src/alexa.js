@@ -26,6 +26,7 @@ const SENSORS = [
 
 // Commands the phone app may send. UP and DN step through the LEVEL_ sensors.
 export const TIMER_MINUTES = [10, 20, 30, 45, 60, 90];
+export const COLOR_COMMANDS = ["WHITE", "BLUE", "GREEN", "RED", "PURPLE", "WARM_WHITE", "ORANGE", "YELLOW", "PINK", "TEAL"];
 
 export const APP_COMMANDS = ["WHITE", "BLUE", "OFF", "GREEN", "RED", "PURPLE", "WARM_WHITE", "ORANGE", "YELLOW", "PINK", "TEAL", "UP", "DN", ...LEVELS.map(level => `LEVEL_${level}`)];
 
@@ -484,6 +485,8 @@ export async function runAppCommand(env, ctx, command) {
     const level = Number(command.slice(6));
     const result = await triggerRoutine(env, ctx, command);
     await store(env).setLevel(level);
+    await store(env).setLight({ on: true });
+    await store(env).stopFade();
     return { ...result, command, level, message: `Brightness set to ${level}%.` };
   }
   if (command !== "UP" && command !== "DN") {
@@ -491,30 +494,58 @@ export async function runAppCommand(env, ctx, command) {
     // WHITE's routine also sets the bulb to 100%, so start stepping from there.
     if (command === "WHITE") await store(env).resetLevel();
     // Turning the light off by hand cancels any sleep timer.
-    if (command === "OFF") await store(env).cancelTimer();
+    if (command === "OFF") {
+      await store(env).cancelTimer();
+      await store(env).setLight({ on: false });
+    }
+    if (COLOR_COMMANDS.includes(command)) await store(env).setLight({ color: command, on: true });
     return result;
   }
   const next = await store(env).stepLevel(command);
   const result = await triggerRoutine(env, ctx, `LEVEL_${next}`);
+  await store(env).setLight({ on: true });
+  await store(env).stopFade();
   return { ...result, command, level: next, message: `Brightness set to ${next}%.` };
 }
 
 // minutes = 0 cancels the timer. Returns when the light will go off, or null.
-export async function setSleepTimer(env, minutes) {
+export async function setSleepTimer(env, minutes, fade = false) {
   if (minutes === 0) {
     await store(env).cancelTimer();
     return null;
   }
   if (!TIMER_MINUTES.includes(minutes)) throw new Error("Unknown timer length.");
-  return await store(env).setTimer(minutes);
+  return await store(env).setTimer(minutes, fade);
+}
+
+export async function setTimerFade(env, fade) {
+  return await store(env).setTimerFade(Boolean(fade));
+}
+
+// Wake-up light settings from the app: time "HH:MM", days 0-6 (Sunday = 0), color, time zone.
+export async function setWakeUp(env, body) {
+  const time = String(body?.time || "");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) throw new Error("Wake-up time must look like 06:30.");
+  const days = [...new Set((Array.isArray(body.days) ? body.days : []).map(Number))].filter(d => d >= 0 && d <= 6).sort();
+  const color = body.color ? String(body.color) : "";
+  if (color && (!COLOR_COMMANDS.includes(color) || color === "WHITE")) throw new Error("Pick a wake-up color other than White.");
+  const tz = String(body.tz || "America/New_York");
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { throw new Error("Unknown time zone."); }
+  const enabled = Boolean(body.enabled) && days.length > 0;
+  return await store(env).setWake({ enabled, time, days, color, tz });
 }
 
 export async function alexaStatus(env) {
   const account = await readAccount(env);
   const level = await store(env).getLevel().catch(() => null);
-  const timerEndsAt = await store(env).getTimer().catch(() => null);
+  const timer = await store(env).getTimer().catch(() => null);
+  const light = await store(env).getLight().catch(() => null);
+  const wake = await store(env).getWake().catch(() => null);
   return {
-    timerEndsAt,
+    timer,
+    timerEndsAt: timer?.endsAt || null,
+    light,
+    wake,
     linked: Boolean(account?.accountLinkToken && account?.refreshToken),
     level,
     sensorCount: SENSORS.length,
