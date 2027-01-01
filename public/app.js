@@ -9,7 +9,7 @@ const meter = $("meter");
 const levelText = $("level-text");
 
 const GLOW = { WHITE: "#f5f5f0", BLUE: "#2f7bff", GREEN: "#22c55e", RED: "#ef4444", PURPLE: "#a855f7" };
-const NAMES = { WHITE: "White", BLUE: "Blue", GREEN: "Green", RED: "Red", PURPLE: "Purple", OFF: "Off", UP: "Brighter", DN: "Dimmer" };
+const NAMES = { LEVEL: "brightness", WHITE: "White", BLUE: "Blue", GREEN: "Green", RED: "Red", PURPLE: "Purple", OFF: "Off", UP: "Brighter", DN: "Dimmer" };
 
 // Small per-device memory of what the app last set (localStorage can fail; ignore if so).
 function remember(key, value) { try { localStorage.setItem(key, value); } catch {} }
@@ -29,8 +29,12 @@ function setPill(state, text, note = "") {
 }
 
 // Meter
+// Each bar is a button that jumps straight to its level (10%, 20% ... 100%).
 for (let i = 0; i < 10; i++) {
-  const seg = document.createElement("i");
+  const seg = document.createElement("button");
+  seg.className = "seg";
+  seg.dataset.command = "LEVEL_" + (i + 1) * 10;
+  seg.setAttribute("aria-label", "Set brightness to " + (i + 1) * 10 + "%");
   seg.style.backgroundPosition = (i * 11.1) + "% 0";
   meter.appendChild(seg);
 }
@@ -83,7 +87,7 @@ async function send(command, button) {
     setTimeout(() => button.classList.remove("shake"), 450);
     return;
   }
-  setPill("busy", "Sending " + NAMES[command] + "…");
+  setPill("busy", "Sending " + (NAMES[command] || command.replace("LEVEL_", "") + "%") + "…");
   try {
     const response = await fetch(c.url + "/api/command", {
       method: "POST",

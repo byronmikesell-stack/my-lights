@@ -20,7 +20,7 @@ const SENSORS = [
 ];
 
 // Commands the phone app may send. UP and DN step through the LEVEL_ sensors.
-export const APP_COMMANDS = ["WHITE", "BLUE", "OFF", "GREEN", "RED", "PURPLE", "UP", "DN"];
+export const APP_COMMANDS = ["WHITE", "BLUE", "OFF", "GREEN", "RED", "PURPLE", "UP", "DN", ...LEVELS.map(level => `LEVEL_${level}`)];
 
 function newId() {
   return crypto.randomUUID();
@@ -470,6 +470,13 @@ export async function triggerRoutine(env, ctx, command) {
 // UP/DN move the remembered brightness one 10% step and fire that level's
 // sensor; every other command fires its own sensor directly.
 export async function runAppCommand(env, ctx, command) {
+  // A tapped brightness bar jumps straight to that level.
+  if (command.startsWith("LEVEL_")) {
+    const level = Number(command.slice(6));
+    const result = await triggerRoutine(env, ctx, command);
+    await store(env).setLevel(level);
+    return { ...result, command, level, message: `Brightness set to ${level}%.` };
+  }
   if (command !== "UP" && command !== "DN") {
     const result = await triggerRoutine(env, ctx, command);
     // WHITE's routine also sets the bulb to 100%, so start stepping from there.

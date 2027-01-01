@@ -65,6 +65,11 @@ export class LightsStore extends DurableObject {
     return LEVELS.includes(stored) ? stored : DEFAULT_LEVEL;
   }
 
+  async setLevel(level) {
+    if (!LEVELS.includes(level)) throw new Error("Unknown brightness level.");
+    return this.serial(() => this.ctx.storage.put("level", level));
+  }
+
   async resetLevel() {
     return this.serial(() => this.ctx.storage.put("level", DEFAULT_LEVEL));
   }
