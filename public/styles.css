@@ -63,6 +63,10 @@ h1::after { content: ""; position: absolute; left: 0; bottom: -6px; width: 64px;
 .now-color { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
 .now-level-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .now-level { font-size: 14px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 38px; }
+/* Ten invisible tap zones over the bar, one per 10% level */
+.now-bar-wrap { flex: 1; position: relative; display: flex; align-items: center; }
+.now-hit { position: absolute; left: 0; right: 0; top: -16px; bottom: -16px; display: grid; grid-template-columns: repeat(10, 1fr); }
+.now-hit button { border: none; padding: 0; margin: 0; background: transparent; }
 .now-bar { flex: 1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
 .now-bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--glow); transition: width .4s ease, background .4s ease; }
 .now-tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
