@@ -12,6 +12,11 @@ const SENSORS = [
   { id: "my-lights-green", command: "GREEN", name: "My Lights Green" },
   { id: "my-lights-red", command: "RED", name: "My Lights Red" },
   { id: "my-lights-purple", command: "PURPLE", name: "My Lights Purple" },
+  { id: "my-lights-warm-white", command: "WARM_WHITE", name: "My Lights Warm White" },
+  { id: "my-lights-orange", command: "ORANGE", name: "My Lights Orange" },
+  { id: "my-lights-yellow", command: "YELLOW", name: "My Lights Yellow" },
+  { id: "my-lights-pink", command: "PINK", name: "My Lights Pink" },
+  { id: "my-lights-teal", command: "TEAL", name: "My Lights Teal" },
   ...LEVELS.map(level => ({
     id: `my-lights-level-${level}`,
     command: `LEVEL_${level}`,
@@ -20,7 +25,9 @@ const SENSORS = [
 ];
 
 // Commands the phone app may send. UP and DN step through the LEVEL_ sensors.
-export const APP_COMMANDS = ["WHITE", "BLUE", "OFF", "GREEN", "RED", "PURPLE", "UP", "DN"];
+export const TIMER_MINUTES = [10, 20, 30, 45, 60, 90];
+
+export const APP_COMMANDS = ["WHITE", "BLUE", "OFF", "GREEN", "RED", "PURPLE", "WARM_WHITE", "ORANGE", "YELLOW", "PINK", "TEAL", "UP", "DN", ...LEVELS.map(level => `LEVEL_${level}`)];
 
 function newId() {
   return crypto.randomUUID();
@@ -79,6 +86,8 @@ function secureEqual(a, b) {
 // Tokens and brightness live in a Durable Object (src/store.js) so reads are
 // never stale and refreshes never overlap.
 function store(env) {
+  // The sleep-timer alarm runs inside the store itself and passes itself in.
+  if (env.__store) return env.__store;
   if (!env.LIGHTS_STORE) throw new Error("Durable Object binding LIGHTS_STORE is missing.");
   return env.LIGHTS_STORE.get(env.LIGHTS_STORE.idFromName(ACCOUNT_KEY));
 }
@@ -470,10 +479,19 @@ export async function triggerRoutine(env, ctx, command) {
 // UP/DN move the remembered brightness one 10% step and fire that level's
 // sensor; every other command fires its own sensor directly.
 export async function runAppCommand(env, ctx, command) {
+  // A tapped brightness bar jumps straight to that level.
+  if (command.startsWith("LEVEL_")) {
+    const level = Number(command.slice(6));
+    const result = await triggerRoutine(env, ctx, command);
+    await store(env).setLevel(level);
+    return { ...result, command, level, message: `Brightness set to ${level}%.` };
+  }
   if (command !== "UP" && command !== "DN") {
     const result = await triggerRoutine(env, ctx, command);
     // WHITE's routine also sets the bulb to 100%, so start stepping from there.
     if (command === "WHITE") await store(env).resetLevel();
+    // Turning the light off by hand cancels any sleep timer.
+    if (command === "OFF") await store(env).cancelTimer();
     return result;
   }
   const next = await store(env).stepLevel(command);
@@ -481,10 +499,22 @@ export async function runAppCommand(env, ctx, command) {
   return { ...result, command, level: next, message: `Brightness set to ${next}%.` };
 }
 
+// minutes = 0 cancels the timer. Returns when the light will go off, or null.
+export async function setSleepTimer(env, minutes) {
+  if (minutes === 0) {
+    await store(env).cancelTimer();
+    return null;
+  }
+  if (!TIMER_MINUTES.includes(minutes)) throw new Error("Unknown timer length.");
+  return await store(env).setTimer(minutes);
+}
+
 export async function alexaStatus(env) {
   const account = await readAccount(env);
   const level = await store(env).getLevel().catch(() => null);
+  const timerEndsAt = await store(env).getTimer().catch(() => null);
   return {
+    timerEndsAt,
     linked: Boolean(account?.accountLinkToken && account?.refreshToken),
     level,
     sensorCount: SENSORS.length,

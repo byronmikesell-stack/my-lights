@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { triggerRoutine } from "./alexa.js";
 
 const LWA_TOKEN_URL = "https://api.amazon.com/auth/o2/token";
 const LEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -63,6 +64,51 @@ export class LightsStore extends DurableObject {
   async getLevel() {
     const stored = await this.ctx.storage.get("level");
     return LEVELS.includes(stored) ? stored : DEFAULT_LEVEL;
+  }
+
+  async setLevel(level) {
+    if (!LEVELS.includes(level)) throw new Error("Unknown brightness level.");
+    return this.serial(() => this.ctx.storage.put("level", level));
+  }
+
+  // Sleep timer: a Durable Object alarm fires the OFF routine when it runs out.
+  async setTimer(minutes) {
+    return this.serial(async () => {
+      const endsAt = Date.now() + minutes * 60000;
+      await this.ctx.storage.put("timerEndsAt", endsAt);
+      await this.ctx.storage.setAlarm(endsAt);
+      return endsAt;
+    });
+  }
+
+  async cancelTimer() {
+    return this.serial(async () => {
+      await this.ctx.storage.deleteAlarm();
+      await this.ctx.storage.delete("timerEndsAt");
+    });
+  }
+
+  async getTimer() {
+    const endsAt = await this.ctx.storage.get("timerEndsAt");
+    return endsAt && endsAt > Date.now() ? endsAt : null;
+  }
+
+  async alarm() {
+    const endsAt = await this.ctx.storage.get("timerEndsAt");
+    if (!endsAt) return;
+    if (Date.now() < endsAt - 1000) {
+      await this.ctx.storage.setAlarm(endsAt);
+      return;
+    }
+    const pending = [];
+    try {
+      await triggerRoutine({ ...this.env, __store: this }, { waitUntil: p => pending.push(p) }, "OFF");
+      await Promise.all(pending);
+    } catch (error) {
+      console.error("Sleep timer could not turn the light off:", error.message);
+      throw error; // Cloudflare retries failed alarms automatically.
+    }
+    await this.ctx.storage.delete("timerEndsAt");
   }
 
   async resetLevel() {

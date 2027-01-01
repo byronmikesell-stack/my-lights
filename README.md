@@ -95,3 +95,9 @@ The app also has **BR GREEN**, **BR RED**, **BR PURPLE**, **BR UP** and **BR DN*
 - My Lights Level 10, 20, 30 … 100 → one routine each that sets the bulb's brightness to that percent.
 
 UP and DN are handled by the Worker: it remembers the last level in KV (`brightness:level`, starting at 100%) and opens the next level's sensor, stopping at 10% and 100%. If brightness is changed some other way (voice, the Cync app), the next UP/DN steps from the last level the Worker set.
+
+## More colors and sleep timer
+
+New color sensors: My Lights Warm White, Orange, Yellow, Pink and Teal. After updating, run **discover devices** in Alexa and make one routine per color (When the sensor opens → set the bulb to that color).
+
+The **Sleep timer** presets (10, 20, 30, 45, 60, 90 min) are stored in the `LightsStore` Durable Object, whose alarm fires the existing **My Lights Off** sensor when time is up, even with the app closed. Tapping OFF or Cancel timer clears it. No new routine is needed.

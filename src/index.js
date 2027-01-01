@@ -1,4 +1,4 @@
-import { handleAlexaBridgeRequest, runAppCommand, alexaStatus, APP_COMMANDS } from "./alexa.js";
+import { handleAlexaBridgeRequest, runAppCommand, alexaStatus, setSleepTimer, APP_COMMANDS } from "./alexa.js";
 export { LightsStore } from "./store.js";
 
 function json(data, status = 200) {
@@ -42,8 +42,23 @@ export default {
         platform: "cloudflare-workers",
         alexaConnected: status.linked,
         level: status.level,
+        timerEndsAt: status.timerEndsAt,
         sensors: status.sensorCount
       });
+    }
+
+    if (url.pathname === "/api/timer") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (!env.APP_TOKEN) return json({ error: "The app access secret has not been configured." }, 503);
+      if (!authorizedAppRequest(request, env)) return json({ error: "Unauthorized" }, 401);
+      const body = await request.json().catch(() => null);
+      const minutes = Number(body && body.minutes);
+      try {
+        const timerEndsAt = await setSleepTimer(env, minutes);
+        return json({ ok: true, timerEndsAt });
+      } catch (error) {
+        return json({ error: error.message }, 400);
+      }
     }
 
     if (url.pathname === "/api/command") {
