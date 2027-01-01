@@ -70,9 +70,9 @@ export default {
       const minutes = Number(body && body.minutes);
       try {
         if (body && body.fadeOnly) {
-          return json({ ok: true, timerEndsAt: await setTimerFade(env, body.fade) });
+          return json({ ok: true, timerEndsAt: await setTimerFade(env, body.fade, body.fadeMinutes) });
         }
-        const timerEndsAt = await setSleepTimer(env, minutes, Boolean(body && body.fade));
+        const timerEndsAt = await setSleepTimer(env, minutes, Boolean(body && body.fade), body && body.fadeMinutes);
         return json({ ok: true, timerEndsAt });
       } catch (error) {
         return json({ error: error.message }, 400);

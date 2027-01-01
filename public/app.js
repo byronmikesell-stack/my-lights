@@ -80,15 +80,20 @@ function showTimer(endsAt, minutes) {
   const left = Math.ceil((timerEndsAt - Date.now()) / 60000);
   const text = left <= 1 ? "Off in under 1 min" : "Off in " + left + " min";
   $("timer-text").textContent = text;
-  $("now-timer").textContent = "☾ " + text + ($("fade").checked ? " · fading" : "");
+  $("now-timer").textContent = "☾ " + text + ($("fade").checked ? " · fades last " + fadeMinutes + " min" : "");
   $("now-timer").hidden = false;
 }
 
-// Fade switch: remembered on this phone for new timers; also changes a running timer.
-$("fade").checked = recall("myLightsFade") === "1";
-$("fade").addEventListener("change", async () => {
-  const fade = $("fade").checked;
-  remember("myLightsFade", fade ? "1" : "0");
+// Fade switch and length: remembered on this phone for new timers; also change a running timer.
+let fadeMinutes = Number(recall("myLightsFadeMin")) || 10;
+function showFade() {
+  document.querySelectorAll(".fade-len").forEach(b => b.classList.toggle("selected", Number(b.dataset.fade) === fadeMinutes));
+  $("fade-lengths").classList.toggle("dim", !$("fade").checked);
+}
+async function updateRunningFade() {
+  remember("myLightsFade", $("fade").checked ? "1" : "0");
+  remember("myLightsFadeMin", String(fadeMinutes));
+  showFade();
   showTimer(timerEndsAt);
   if (!timerEndsAt) return;
   const c = getConfig();
@@ -96,14 +101,22 @@ $("fade").addEventListener("change", async () => {
     const response = await fetch(c.url + "/api/timer", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.token },
-      body: JSON.stringify({ fadeOnly: true, fade })
+      body: JSON.stringify({ fadeOnly: true, fade: $("fade").checked, fadeMinutes })
     });
     if (!response.ok) throw new Error("Server returned " + response.status);
-    setPill("ok", fade ? "Fading out" : "Fade off");
+    setPill("ok", $("fade").checked ? "Fades last " + fadeMinutes + " min" : "Fade off");
   } catch (error) {
     setPill("bad", "Fade not changed", error.message);
   }
-});
+}
+$("fade").checked = recall("myLightsFade") === "1";
+showFade();
+$("fade").addEventListener("change", updateRunningFade);
+document.querySelectorAll(".fade-len").forEach(b => b.addEventListener("click", () => {
+  fadeMinutes = Number(b.dataset.fade);
+  $("fade").checked = true; // picking a length turns fading on
+  updateRunningFade();
+}));
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function showWakeSummary(wake) {
@@ -124,7 +137,7 @@ async function setTimer(minutes, button) {
     const response = await fetch(c.url + "/api/timer", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.token },
-      body: JSON.stringify({ minutes, fade: $("fade").checked })
+      body: JSON.stringify({ minutes, fade: $("fade").checked, fadeMinutes })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Server returned " + response.status);
@@ -150,7 +163,11 @@ async function refreshStatus() {
       remember("myLightsOn", status.light.on ? "1" : "0");
       restoreLight();
     }
-    if (status.timer) $("fade").checked = Boolean(status.timer.fade);
+    if (status.timer) {
+      $("fade").checked = Boolean(status.timer.fade);
+      if (status.timer.fadeMinutes) fadeMinutes = status.timer.fadeMinutes;
+      showFade();
+    }
     showWakeSummary(status.wake);
     // If a timer ran out while the app was closed, the light is now off.
     const lastTimer = Number(recall("myLightsTimerEnds"));

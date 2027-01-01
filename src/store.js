@@ -5,6 +5,7 @@ const LWA_TOKEN_URL = "https://api.amazon.com/auth/o2/token";
 const LEVELS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 const DEFAULT_LEVEL = 100;
 const RAMP_MINUTES = 15;
+const DEFAULT_FADE_MINUTES = 10;
 const RAMP_MS = RAMP_MINUTES * 60000;
 
 // One Durable Object holds the Alexa tokens and the brightness level.
@@ -86,11 +87,11 @@ export class LightsStore extends DurableObject {
   }
 
   // ---- Sleep timer, optionally fading out 10% at a time ----
-  async setTimer(minutes, fade = false) {
+  async setTimer(minutes, fade = false, fadeMinutes = DEFAULT_FADE_MINUTES) {
     return this.serial(async () => {
       const now = Date.now();
       const level = await this.currentLevel();
-      const timer = { endsAt: now + minutes * 60000, startedAt: now, fade: Boolean(fade), startLevel: level, step: 0 };
+      const timer = { endsAt: now + minutes * 60000, startedAt: now, fade: Boolean(fade), fadeMinutes, startLevel: level, step: 0 };
       await this.ctx.storage.put("timer", timer);
       await this.ctx.storage.delete("timerEndsAt"); // older format
       await this.reschedule();
@@ -99,23 +100,28 @@ export class LightsStore extends DurableObject {
   }
 
   // Turns fading on or off for a running timer, fading from the current level.
-  async setTimerFade(fade) {
+  async setTimerFade(fade, fadeMinutes = DEFAULT_FADE_MINUTES) {
     return this.serial(async () => {
       const timer = await this.ctx.storage.get("timer");
       if (!timer || timer.endsAt <= Date.now()) return null;
-      Object.assign(timer, { fade: Boolean(fade), startedAt: Date.now(), startLevel: await this.currentLevel(), step: 0 });
+      Object.assign(timer, { fade: Boolean(fade), fadeMinutes, startedAt: Date.now(), startLevel: await this.currentLevel(), step: 0 });
       await this.ctx.storage.put("timer", timer);
       await this.reschedule();
       return timer.endsAt;
     });
   }
 
-  // A brightness change by hand stops the fade but keeps the timer.
-  async stopFade() {
+  // A brightness change by hand before the fade starts becomes the fade's starting
+  // point; during the fade it stops the fade. The timer keeps running either way.
+  async brightnessChangedByHand(level) {
     return this.serial(async () => {
       const timer = await this.ctx.storage.get("timer");
       if (!timer?.fade) return;
-      timer.fade = false;
+      if (Date.now() < fadeStart(timer) && timer.step === 0) {
+        timer.startLevel = level;
+      } else {
+        timer.fade = false;
+      }
       await this.ctx.storage.put("timer", timer);
       await this.reschedule();
     });
@@ -131,7 +137,9 @@ export class LightsStore extends DurableObject {
 
   async getTimer() {
     const timer = await this.ctx.storage.get("timer");
-    return timer && timer.endsAt > Date.now() ? { endsAt: timer.endsAt, fade: timer.fade } : null;
+    return timer && timer.endsAt > Date.now()
+      ? { endsAt: timer.endsAt, fade: timer.fade, fadeMinutes: timer.fadeMinutes || DEFAULT_FADE_MINUTES }
+      : null;
   }
 
   // ---- Wake-up light: brightens 10% -> 100% over RAMP_MINUTES before the set time ----
@@ -274,12 +282,19 @@ function fadeDrops(timer) {
   return Math.max(0, Math.round(timer.startLevel / 10) - 1);
 }
 
+// The fade happens during the last fadeMinutes of the timer (or all of it, if shorter).
+function fadeStart(timer) {
+  const window = (timer.fadeMinutes || DEFAULT_FADE_MINUTES) * 60000;
+  return Math.max(timer.startedAt, timer.endsAt - window);
+}
+
 // When the timer next needs to do something: a dimming step, or the final OFF.
 function timerNextAt(timer) {
   if (!timer) return null;
   const drops = timer.fade ? fadeDrops(timer) : 0;
   if (timer.fade && timer.step < drops) {
-    return timer.startedAt + ((timer.step + 1) * (timer.endsAt - timer.startedAt)) / (drops + 1);
+    const start = fadeStart(timer);
+    return start + ((timer.step + 1) * (timer.endsAt - start)) / (drops + 1);
   }
   return timer.endsAt;
 }

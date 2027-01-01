@@ -104,6 +104,6 @@ The **Sleep timer** presets (10, 20, 30, 45, 60, 90 min) are stored in the `Ligh
 
 ## Fade-out, wake-up light and shared state
 
-- **Fade out gradually** (switch under the sleep timer): the `LightsStore` alarm steps brightness down 10% at even intervals, then fires My Lights Off at the end. Changing brightness by hand stops the fade; the timer keeps running.
+- **Fade out gradually** (switch plus 2 / 5 / 10 / 15 min buttons under the sleep timer): during the last chosen minutes of the timer, the `LightsStore` alarm steps brightness down 10% at even intervals, then fires My Lights Off. A brightness change before the fade starts becomes its starting level; a change during the fade stops it. The timer keeps running either way.
 - **Wake-up light** (`/wake.html`): pick a time, days and color. Fifteen minutes before that time the lamp gets the color and 10%, then steps up to 100% at the wake time. Uses the existing color and Level routines. Stored via `POST /api/wake`.
 - **Shared Last set**: the store remembers the last color and on/off state, so every phone shows the same thing. `/api/health` returns `light`, `timer` and `wake`.

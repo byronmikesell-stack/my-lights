@@ -26,6 +26,7 @@ const SENSORS = [
 
 // Commands the phone app may send. UP and DN step through the LEVEL_ sensors.
 export const TIMER_MINUTES = [10, 20, 30, 45, 60, 90];
+export const FADE_MINUTES = [2, 5, 10, 15];
 export const COLOR_COMMANDS = ["WHITE", "BLUE", "GREEN", "RED", "PURPLE", "WARM_WHITE", "ORANGE", "YELLOW", "PINK", "TEAL"];
 
 export const APP_COMMANDS = ["WHITE", "BLUE", "OFF", "GREEN", "RED", "PURPLE", "WARM_WHITE", "ORANGE", "YELLOW", "PINK", "TEAL", "UP", "DN", ...LEVELS.map(level => `LEVEL_${level}`)];
@@ -486,7 +487,7 @@ export async function runAppCommand(env, ctx, command) {
     const result = await triggerRoutine(env, ctx, command);
     await store(env).setLevel(level);
     await store(env).setLight({ on: true });
-    await store(env).stopFade();
+    await store(env).brightnessChangedByHand(level);
     return { ...result, command, level, message: `Brightness set to ${level}%.` };
   }
   if (command !== "UP" && command !== "DN") {
@@ -504,22 +505,28 @@ export async function runAppCommand(env, ctx, command) {
   const next = await store(env).stepLevel(command);
   const result = await triggerRoutine(env, ctx, `LEVEL_${next}`);
   await store(env).setLight({ on: true });
-  await store(env).stopFade();
+  await store(env).brightnessChangedByHand(next);
   return { ...result, command, level: next, message: `Brightness set to ${next}%.` };
 }
 
 // minutes = 0 cancels the timer. Returns when the light will go off, or null.
-export async function setSleepTimer(env, minutes, fade = false) {
+function checkFadeMinutes(fadeMinutes) {
+  const value = fadeMinutes === undefined ? 10 : Number(fadeMinutes);
+  if (!FADE_MINUTES.includes(value)) throw new Error("Fade length must be 2, 5, 10 or 15 minutes.");
+  return value;
+}
+
+export async function setSleepTimer(env, minutes, fade = false, fadeMinutes) {
   if (minutes === 0) {
     await store(env).cancelTimer();
     return null;
   }
   if (!TIMER_MINUTES.includes(minutes)) throw new Error("Unknown timer length.");
-  return await store(env).setTimer(minutes, fade);
+  return await store(env).setTimer(minutes, fade, checkFadeMinutes(fadeMinutes));
 }
 
-export async function setTimerFade(env, fade) {
-  return await store(env).setTimerFade(Boolean(fade));
+export async function setTimerFade(env, fade, fadeMinutes) {
+  return await store(env).setTimerFade(Boolean(fade), checkFadeMinutes(fadeMinutes));
 }
 
 // Wake-up light settings from the app: time "HH:MM", days 0-6 (Sunday = 0), color, time zone.
