@@ -26,9 +26,10 @@ function showSaved(wake) {
 }
 
 let saveTimer = null;
-function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
+function saveSoon() { markLocalChange(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 400); }
 async function save() {
   clearToast();
+  markLocalChange();
   if ($("wake-on").checked && days.size === 0) { toast("Pick at least one day.", "bad"); return; }
   try {
     const result = await api("/api/wake", {
@@ -59,13 +60,19 @@ document.querySelectorAll(".wake-colors .swatch").forEach(s => s.addEventListene
 $("wake-on").addEventListener("change", save);
 $("wake-time").addEventListener("change", saveSoon);
 
-async function load() {
+async function load(quiet = false) {
+  const started = Date.now();
   try {
-    showSaved((await getStatus()).wake);
+    const status = await getStatus();
+    // Leave your edits alone while you're changing things on this screen.
+    if (quiet && (started < lastLocalChange + 3000 || document.activeElement === $("wake-time"))) return;
+    showSaved(status.wake);
+    problem("");
   } catch {
-    showSaved(null);
-    toast("Can't reach the My Lights server.", "bad");
+    if (!quiet) showSaved(null);
+    problem("Can't reach the My Lights server.");
   }
 }
 showChoices();
 load();
+autoRefresh(load);

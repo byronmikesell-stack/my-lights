@@ -44,8 +44,13 @@ function showTimerLine() {
 }
 setInterval(showTimerLine, 15000);
 
+let sending = 0;
+window.dragging = false;
+
 async function send(command, button) {
   clearToast();
+  markLocalChange();
+  sending++;
   try {
     const result = await api("/api/command", { command });
     if (command === "OFF") {
@@ -61,12 +66,15 @@ async function send(command, button) {
     showTimerLine();
     const target = button.querySelector(".chip") || button;
     target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash");
+    markLocalChange();
     return true;
   } catch (error) {
     toast("Didn't send: " + error.message, "bad");
     button.classList.add("shake");
     setTimeout(() => button.classList.remove("shake"), 450);
     return false;
+  } finally {
+    sending--;
   }
 }
 
@@ -86,6 +94,7 @@ function makeDraggable(el) {
   let level = 0;
   el.addEventListener("pointerdown", e => {
     dragging = true;
+    window.dragging = true;
     el.setPointerCapture(e.pointerId);
     el.classList.add("dragging");
     level = levelAt(el, e.clientX);
@@ -99,6 +108,7 @@ function makeDraggable(el) {
   const finish = async () => {
     if (!dragging) return;
     dragging = false;
+    window.dragging = false;
     el.classList.remove("dragging");
     if (level === currentLevel) return;
     const before = currentLevel;
@@ -111,9 +121,12 @@ function makeDraggable(el) {
 makeDraggable(meter);
 makeDraggable($("now-slider"));
 
-async function refreshStatus() {
+async function refreshStatus(quiet = false) {
+  const started = Date.now();
   try {
     const status = await getStatus();
+    // Don't overwrite what you just tapped or are dragging with an older answer.
+    if (quiet && (sending || window.dragging || started < lastLocalChange)) return;
     if (status.level) { currentLevel = status.level; showLevel(status.level); }
     if (status.light) {
       if (status.light.color) remember("myLightsColor", status.light.color);
@@ -122,10 +135,11 @@ async function refreshStatus() {
     restoreLight();
     timer = status.timer || null;
     showTimerLine();
-    if (!getConfig().token) toast("Add your app token in Settings to control the light.", "bad");
-    else if (!status.alexaConnected) toast("Alexa isn't linked. Relink the My Lights skill in the Alexa app.", "bad");
+    if (!getConfig().token) problem("Add your app token in Settings to control the light.");
+    else if (!status.alexaConnected) problem("Alexa isn't linked. Relink the My Lights skill in the Alexa app.");
+    else problem("");
   } catch {
-    toast("Can't reach the My Lights server. Check your connection.", "bad");
+    problem("Can't reach the My Lights server. Check your connection.");
   }
 }
 
@@ -175,4 +189,4 @@ $("save-settings").addEventListener("click", () => {
 
 restoreLight();
 refreshStatus();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshStatus(); });
+autoRefresh(refreshStatus, () => !dialog.open);
