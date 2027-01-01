@@ -39,6 +39,9 @@ function showLevel(level) {
   if (!n) { levelText.textContent = "—"; return; }
   levelText.textContent = n + "%";
   [...meter.children].forEach((seg, i) => seg.classList.toggle("on", i < n / 10));
+  $("now-level").textContent = n + "%";
+  $("now-bar-fill").style.width = n + "%";
+  document.documentElement.style.setProperty("--dot-bright", (0.45 + 0.55 * n / 100).toFixed(2));
 }
 
 // Power button and selected color
@@ -47,6 +50,8 @@ function showLight(color, isOn) {
   power.classList.toggle("off", !isOn);
   power.setAttribute("aria-label", isOn ? "Turn light off" : "Turn light on (white)");
   powerLabel.textContent = isOn ? "On" : "Off";
+  $("now").classList.toggle("off", !isOn);
+  $("now-color").textContent = isOn ? (NAMES[color] || "White") : "Off";
   document.documentElement.style.setProperty("--glow", GLOW[color] || GLOW.WHITE);
 }
 function restoreLight() {
